@@ -2,7 +2,14 @@
 
 Full-stack FastAPI + SQLAlchemy 2.0 + Alembic + React/TypeScript application implementing **Spec-Driven Delivery (`001-sla-tracking`)** and **Repository Context Engineering**.
 
+- **Repository**: https://github.com/BhargaviAbbireddy/Day-13-Spec-Driven-Delivery-Mini-Project-1--FullStack
+
 ## Quick Start (Local Development)
+
+```bash
+git clone https://github.com/BhargaviAbbireddy/Day-13-Spec-Driven-Delivery-Mini-Project-1--FullStack.git
+cd Day-13-Spec-Driven-Delivery-Mini-Project-1--FullStack
+```
 
 ### 1. Backend Setup (FastAPI + SQLite + Alembic)
 ```bash
