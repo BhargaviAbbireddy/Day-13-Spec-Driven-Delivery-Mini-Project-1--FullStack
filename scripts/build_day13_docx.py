@@ -496,43 +496,69 @@ alwaysApply: false
         placeholders_only=placeholders_only,
     )
 
-    add_subheading(doc, "Context engineering checks: scoped rules, auth lookup & architecture Q&As")
+    add_subheading(doc, "Before vs. After experiment: 'Where is auth handled?' (Row 124)")
     add_styled_table(
         doc,
-        ["Context Check", "Artifact / Scope", "Observed Result & Verification"],
+        ["Stage", "Agent Discovery Path & Output Quality"],
         [
             [
-                "Always Rule",
-                ".cursor/rules/00-project-conventions.mdc",
-                "Attached globally: enforces spec-first traceability, env secrets only, RFC 9457 errors",
+                "Before AGENTS.md (Cold Repo)",
+                "Agent must scan routers, models, config, and frontend components to verify whether auth uses cookies, sessions, or JWT.",
             ],
             [
-                "Backend Auto Attached",
-                "10-backend-fastapi.mdc (backend/**/*.py)",
-                "Loads on Python edits: thin routers, pure sla.py, SQLAlchemy 2.0 Mapped, /sla-summary first",
-            ],
-            [
-                "Frontend Auto Attached",
-                "20-frontend-react.mdc (frontend/**/*.tsx)",
-                "Loads on React edits: typed api/client.ts, loading/empty/error states, WCAG labels & focus",
-            ],
-            [
-                "Agent Requested Rule",
-                "30-sla-domain.mdc (alwaysApply: false)",
-                "Pulled on demand for SLA logic: 4h/24h/72h/120h weekday hours, Sat/Sun pause, met/missed",
-            ],
-            [
-                "Before vs. After: 'Where is auth handled?'",
-                "AGENTS.md + docs/architecture.md",
-                "Before: multi-file grep guessing sessions vs JWT. After: immediately identifies security.py (bcrypt + PyJWT), routers/auth.py, and RBAC in services/tickets.py",
-            ],
-            [
-                "3 Architecture Q&As (Row 123)",
-                "docs/architecture.md & CONTEXT_EXPERIMENTS.md",
-                "1) RBAC filters created_by_id == user.id (403 on cross-read); 2) sla.py is pure UTC Python; 3) /sla-summary precedes /{ticket_id} + Problem Details 422",
+                "After AGENTS.md (29 lines)",
+                "Agent immediately reads the architecture map and points to backend/app/security.py (bcrypt + PyJWT HS256 + get_current_user/require_agent), routers/auth.py, and RBAC checks in services/tickets.py.",
             ],
         ],
-        col_widths=[1.65, 2.05, 3.3],
+        col_widths=[1.85, 5.15],
+    )
+
+    add_subheading(doc, "Scoped .cursor/rules/*.mdc verification (Row 123)")
+    add_styled_table(
+        doc,
+        ["Rule File", "Attachment Mode", "Trigger / Scope", "Key Guidance Enforced"],
+        [
+            [
+                "00-project-conventions.mdc",
+                "Always",
+                "alwaysApply: true",
+                "Spec-first traceability, env secrets only, RFC 9457 Problem Details, test verification gate",
+            ],
+            [
+                "10-backend-fastapi.mdc",
+                "Auto Attached",
+                "globs: backend/**/*.py",
+                "Thin routers, pure sla.py, SQLAlchemy 2.0 Mapped, Alembic migrations, /sla-summary before /{ticket_id}",
+            ],
+            [
+                "20-frontend-react.mdc",
+                "Auto Attached",
+                "globs: frontend/**/*.tsx, *.ts",
+                "Typed api/client.ts, loading/empty/error states, WCAG labels, button accessibility & focus",
+            ],
+            [
+                "30-sla-domain.mdc",
+                "Agent Requested",
+                "alwaysApply: false (on demand)",
+                "Exact 4h/24h/72h/120h weekday hours, Sat/Sun pause, at_risk 25%, resolved met/missed rules",
+            ],
+        ],
+        col_widths=[1.75, 1.05, 1.65, 2.55],
+    )
+
+    add_subheading(doc, "Three architecture questions answered using docs/architecture.md (Row 123)")
+    add_body(
+        doc,
+        "Q1. How does the system prevent an employee from seeing another employee's SLA metrics or tickets?\n"
+        "Every protected route injects get_current_user from backend/app/security.py. In backend/app/services/tickets.py, "
+        "list_tickets(), _get_accessible_ticket(), and get_sla_summary() filter by Ticket.created_by_id == current_user.id "
+        "whenever current_user.role != 'agent', raising 403 Forbidden on cross-user ticket access.\n\n"
+        "Q2. How are SLA deadlines kept decoupled from HTTP/database code and how are weekends handled?\n"
+        "Pure SLA calculations reside in backend/app/services/sla.py with zero SQLAlchemy or FastAPI imports. "
+        "calculate_sla_due_at() skips Saturday (weekday() == 5) and Sunday (weekday() == 6) by jumping to Monday 00:00 UTC.\n\n"
+        "Q3. Why is /api/v1/tickets/sla-summary safe from route shadowing, and how are errors standardized?\n"
+        "In backend/app/routers/tickets.py, @router.get('/sla-summary') is registered before @router.get('/{ticket_id}'). "
+        "All 401/403/404/409/422/500 errors render RFC 9457 application/problem+json payloads via exceptions.py and main.py.",
     )
 
     # 5. Mini-Project 1
@@ -563,10 +589,35 @@ while remaining > timedelta(0):
         cursor = next_midnight""",
     )
 
-    add_subheading(doc, "Modular architecture & feature coverage")
+    add_subheading(doc, "Spec-to-Tasks traceability & SLA policy rules (001-sla-tracking)")
     add_styled_table(
         doc,
-        ["Layer / Module", "Key Files", "Responsibility & Spec Traceability"],
+        ["Priority", "Weekday SLA Target", "At-Risk Threshold (<=25%)", "Weekend Rollover Example (UTC)"],
+        [
+            ["Critical", "4 weekday hours", "<= 60 min left", "Fri 22:30 UTC -> Mon 02:30 UTC"],
+            ["High", "24 weekday hours (1 day)", "<= 6 hrs left", "Sat 11:15 UTC -> Tue 00:00 UTC"],
+            ["Medium", "72 weekday hours (3 days)", "<= 18 hrs left", "Mon 09:30 UTC -> Thu 09:30 UTC"],
+            ["Low", "120 weekday hours (5 days)", "<= 30 hrs left", "Mon 09:30 UTC -> next Mon 09:30 UTC"],
+        ],
+        col_widths=[0.95, 1.85, 1.75, 2.45],
+    )
+
+    add_styled_table(
+        doc,
+        ["Task ID", "Implementation Scope", "Traces To", "Status"],
+        [
+            ["T001–T003", "Ticket SLA columns + Alembic migration 002 + pure weekend-aware sla.py + unit tests", "FR-1, FR-2, FR-3, NFR-4", "Done (7/7 pass)"],
+            ["T004–T007", "Ticket serialization, ?overdue=true filter, RBAC /sla-summary, seed.py, API tests", "FR-4, FR-5, AC-2.1..3.2", "Done (7/7 pass)"],
+            ["T008–T010", "React types/client, SlaDashboard, SlaBadge, Filters, CreateForm preview, TicketDetail", "FR-6, AC-4.1, NFR-3", "Done (tsc + Vite)"],
+            ["T011–T012", "Playwright E2E test + security/code check + PR_DESCRIPTION & context docs", "Constitution §3–4, Row 125", "Done (E2E pass)"],
+        ],
+        col_widths=[0.9, 3.25, 1.65, 1.2],
+    )
+
+    add_subheading(doc, "Modular architecture & file line-count breakdown")
+    add_styled_table(
+        doc,
+        ["Layer / Module", "Key Files & Line Counts", "Responsibility & Spec Traceability"],
         [
             [
                 "Spec Kit & Review",
@@ -575,26 +626,26 @@ while remaining > timedelta(0):
             ],
             [
                 "Database & Migrations",
-                "backend/alembic/versions/002_add_sla_tracking.py; models.py",
+                "alembic/versions/002_add_sla_tracking.py; models.py",
                 "Adds sla_hours, indexed sla_due_at, and resolved_at columns to tickets with backfill (T001)",
             ],
             [
                 "Pure SLA Service",
-                "backend/app/services/sla.py",
-                "calculate_sla_due_at() weekday clock skipping Sat/Sun + evaluate_ticket_sla() (on_track/at_risk/overdue/met/missed) (T002)",
+                "backend/app/services/sla.py (107L)",
+                "calculate_sla_due_at() weekday clock skipping Sat/Sun + evaluate_ticket_sla() (on_track/at_risk/overdue/met/missed)",
             ],
             [
                 "API, RBAC & Seed",
-                "routers/tickets.py; services/tickets.py; seed.py",
-                "GET /tickets?overdue=true|false, GET /tickets/sla-summary (before /{ticket_id}), status resolved_at, 7 seeded demo tickets (T004–T006)",
+                "tickets.py svc (338L); routers/tickets.py (88L); security.py (96L)",
+                "GET /tickets?overdue=true|false, GET /tickets/sla-summary (before /{ticket_id}), status resolved_at, 7 seeded tickets",
             ],
             [
                 "React SLA Frontend",
-                "SlaDashboard.tsx, SlaBadge.tsx, TicketFilters.tsx, CreateTicketForm.tsx, TicketList.tsx, TicketDetail.tsx",
-                "5 summary cards + priority strip, clickable Overdue filter, live 4h–120h policy preview, detail SLA panel & comments (T008–T010)",
+                "App.tsx (190L); SlaDashboard.tsx (117L); TicketDetail.tsx (202L); CreateTicketForm.tsx (129L); SlaBadge, Filters, List",
+                "5 summary cards + priority strip, clickable Overdue filter, live 4h–120h policy preview, detail SLA panel & comments",
             ],
         ],
-        col_widths=[1.45, 2.35, 3.2],
+        col_widths=[1.4, 2.45, 3.15],
     )
 
     add_figure(
@@ -716,7 +767,29 @@ npm run dev""",
         placeholders_only=placeholders_only,
     )
 
-    add_subheading(doc, "AI-usage, edge-case & human verification log (PR_DESCRIPTION.md)")
+    add_subheading(doc, "Pull Request summary & Playwright E2E verification (docs/PR_DESCRIPTION.md)")
+    add_body(
+        doc,
+        "PR Title: feat(sla): End-to-End Weekend-Aware SLA Tracking (Spec-First)\n"
+        "Summary: Implements 001-sla-tracking across Alembic migration 002, pure SLA domain logic, "
+        "RBAC-scoped /api/v1/tickets/sla-summary and ?overdue=true|false filtering, React SLA Dashboard UI, "
+        "and unit/API/Playwright tests. Human review verified UTC normalization, route ordering, 401/403 RBAC, "
+        "synthetic-only seeds, and accessible form labels.",
+    )
+    add_code_snippet(
+        doc,
+        """// e2e/tests/sla_tracking.spec.ts — End-to-end SLA dashboard, create, comment & overdue filter
+await page.getByRole("button", { name: "Demo Support Agent" }).click();
+const initialActive = Number(await page.getByTestId("metric-active").innerText());
+await createSection.getByLabel("Priority").selectOption("critical");
+await expect(createSection.getByText(/4 weekday hours/i)).toBeVisible();
+await createSection.getByRole("button", { name: "Create Ticket" }).click();
+await expect(page.getByTestId("metric-active")).toHaveText(String(initialActive + 1));
+await page.getByRole("button", { name: /Filter overdue tickets/i }).click();
+await expect(page.getByText("OVERDUE").first()).toBeVisible();""",
+    )
+
+    add_subheading(doc, "AI-usage, edge-case & human verification log")
     add_styled_table(
         doc,
         ["Check / Risk Area", "Human Decision & Verification Evidence"],
