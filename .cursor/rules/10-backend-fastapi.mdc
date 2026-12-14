@@ -1,0 +1,21 @@
+---
+description: FastAPI, SQLAlchemy 2.0, Alembic, and pytest conventions for Python backend files.
+globs:
+  - backend/**/*.py
+alwaysApply: false
+---
+
+# Backend FastAPI Rules (Auto Attached: backend/**/*.py)
+
+1. **Routers & Services Separation**:
+   - Keep `backend/app/routers/*.py` thin: request parsing, dependency injection, status codes (`201`, `200`, `204`), and delegating to `backend/app/services/*.py`.
+   - Keep pure business calculations (such as `backend/app/services/sla.py`) decoupled from SQLAlchemy sessions and HTTP objects.
+2. **SQLAlchemy 2.0 & Migrations**:
+   - Use `Mapped[...]` and `mapped_column(...)` declarative typing in `backend/app/models.py`.
+   - Never call `Base.metadata.create_all()` in production startup paths; schema changes belong in `backend/alembic/versions/*.py`.
+   - Always use ORM/parameterized queries; never format SQL strings directly.
+3. **Auth & RBAC**:
+   - Enforce authentication via `get_current_user` in `backend/app/security.py`.
+   - Enforce role boundaries in services (`employee` accesses own tickets only; `agent` accesses all tickets and status transitions).
+   - Register static sub-routes like `/sla-summary` BEFORE dynamic path routes like `/{ticket_id}`.
+4. **Testing**: Every service and endpoint change requires `pytest` unit + `TestClient` integration tests covering positive, negative (`401`/`403`/`422`), and boundary cases.

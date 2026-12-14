@@ -1,0 +1,14 @@
+---
+description: Core repository conventions, spec-first delivery, security rules, and verification requirements applied to all tasks.
+alwaysApply: true
+---
+
+# Project Conventions (Always Applied)
+
+1. **Spec-First Workflow**: Follow `.specify/memory/constitution.md` and `.specify/specs/<feature>/`. Do not introduce features without tracing to `spec.md`, `plan.md`, and `tasks.md`.
+2. **Scoped Changes**: Edit only files relevant to the current task. Never leave unused imports, dead code, or unrequested dependency changes.
+3. **Security & Secrets**:
+   - Never hardcode production API keys, passwords, or JWT signing secrets. Always read secrets from environment variables via `backend/app/config.py`.
+   - Use synthetic demo data only in seeds and tests.
+4. **Error Handling**: All backend HTTP errors must use RFC 9457 Problem Details (`type`, `title`, `status`, `detail`) without leaking internal stack traces.
+5. **Verification Gate**: Before reporting completion, run backend tests (`pytest`) and frontend type-check/build (`npm run build`), and keep documentation updated.

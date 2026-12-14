@@ -1,0 +1,17 @@
+---
+description: SLA tracking domain rules (priority targets, weekend clock pause, overdue/at-risk/met/missed semantics) for agents implementing or testing SLA features.
+alwaysApply: false
+---
+
+# SLA Domain Rules (Agent Requested)
+
+Use these exact rules whenever modifying or testing SLA calculations:
+- **Priority Targets (UTC weekday clock)**:
+  - `critical`: 4 weekday hours
+  - `high`: 24 weekday hours (1 weekday)
+  - `medium`: 72 weekday hours (3 weekdays)
+  - `low`: 120 weekday hours (5 weekdays)
+- **Weekend Pause**: Saturday (`weekday() == 5`) and Sunday (`weekday() == 6`) accumulate 0 SLA hours. Creation on Sat/Sun starts the clock Monday `00:00 UTC`.
+- **Status Semantics**:
+  - Active (`open`, `in_progress`): `is_overdue = now > sla_due_at`; `at_risk` when remaining <= 25% of target SLA minutes.
+  - Completed (`resolved`, `closed`): `is_overdue = false`; `sla_status` is `met` if `resolved_at <= sla_due_at`, else `missed`.

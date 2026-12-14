@@ -1,0 +1,25 @@
+# Python / FastAPI
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.coverage
+htmlcov/
+*.db
+*.sqlite3
+
+# Node / Frontend / E2E
+node_modules/
+dist/
+playwright-report/
+test-results/
+.vite/
+*.tsbuildinfo
+
+# Generated local screenshots
+screenshots/
+
+# Env & OS
+.env
+.DS_Store
+Thumbs.db

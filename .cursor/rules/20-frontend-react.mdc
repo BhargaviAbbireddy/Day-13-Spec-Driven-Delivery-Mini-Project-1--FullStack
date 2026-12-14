@@ -1,0 +1,17 @@
+---
+description: React, TypeScript, accessibility, and state handling conventions for frontend files.
+globs:
+  - frontend/**/*.tsx
+  - frontend/**/*.ts
+alwaysApply: false
+---
+
+# Frontend React Rules (Auto Attached: frontend/**/*.tsx)
+
+1. **Typed API Boundary**: All HTTP requests must go through `frontend/src/api/client.ts` with TypeScript interfaces from `frontend/src/types/`. Read the API base URL from `import.meta.env.VITE_API_BASE_URL` with safe local proxy fallback (`/api/v1`), never hardcoding production URLs.
+2. **Component Modularity**: Keep components small and focused (`SlaDashboard`, `SlaBadge`, `TicketFilters`, `TicketList`, `TicketDetail`, `CreateTicketForm`, `LoginForm`). Avoid monolithic 400+ line components.
+3. **UI States**: Every async view must handle **loading**, **empty**, and **error** states cleanly.
+4. **Accessibility (WCAG)**:
+   - Every form input needs an explicit `<label htmlFor=...>`.
+   - Interactive elements must be native `<button>`/`<a>` with accessible names, keyboard focus styles, and clear status text (do not rely solely on color for SLA status).
+5. **Validation**: Validate required fields client-side for UX while relying on FastAPI/Pydantic server validation as the source of truth.
